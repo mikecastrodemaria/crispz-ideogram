@@ -739,8 +739,7 @@ def _current_model_label():
     """The model the NEXT run will use: the single-file transformer when there is one,
     otherwise the base repo. Used to say which model stays in place when a selection is
     refused."""
-    t = cz_pipeline.ZIMAGE_TRANSFORMER
-    return os.path.basename(str(t)) if t else str(cz_pipeline.BASE_REPO)
+    return cz_pipeline.effective_model_label()
 
 
 def _undistilled_profile():
@@ -1332,7 +1331,16 @@ def _ui_set_omni_model(repo):
         _save_prefs_keys({"zimage_omni_model": cz_pipeline.OMNI_MODEL})
     except Exception:
         pass
-    note = f"Edit model set: `{repo or '(none)'}` (applied on the next edit, saved)."
+    # Honest answer (23/12/2026): the field is a no-op here, the editor IS the checkpoint
+    # of the Models tab. The old note said "model set ... (applied on the next edit,
+    # saved)" for a value that was ignored on the spot.
+    cur = cz_pipeline.effective_model_label()
+    want = (repo or "").strip()
+    if want and want != cz_pipeline.BASE_REPO and os.path.basename(want) != cur:
+        note = (f"Ignored: `{want}`. Ideogram 4 has no edit model; editing goes through "
+                f"the Edit in crispz-flux3 tab. The current checkpoint stays `{cur}`.")
+    else:
+        note = f"No edit model on Ideogram 4; the current checkpoint is `{cur}`."
     sp = cz_pipeline.EDIT_SPEED
     if sp and sp.get("path"):
         try:
@@ -5206,19 +5214,21 @@ def build_ui():
 
                         with gr.Accordion("\U0001F5BC️ Edit model (multi-reference)", open=False,
                                           visible=omni_on):
-                            gr.Markdown("*The Edit (references) tab is served by the BASE model itself: "
-                                        "FLUX.3 takes a list of reference images (cited as `<ref_image_N>` "
-                                        "in the prompt), so multi-reference "
-                                        "editing needs no second model and no extra VRAM. Changing the "
-                                        "checkpoint changes the editor too - the field below is kept for "
-                                        "API compatibility and is a no-op.*")
+                            gr.Markdown("*Ideogram 4 has no edit pipeline: this accordion stays hidden "
+                                        "(cz_protocol.OMNI_SUPPORTED is false) and the field below is "
+                                        "kept for API compatibility with the family only. Editing goes "
+                                        "through the Edit in crispz-flux3 tab.*")
                             # The list = the HF edit repos + the local edit files (the
                             # checkpoints dir + extra: *edit*, *aio*, *rapid* in
                             # .gguf/.safetensors). Free text is accepted (another repo /
                             # path). Applied hot (the omni pipe is reloaded on the next
                             # edit); the restart is only there to make the tab appear when
                             # no model was configured.
-                            _omni_cur = (cz_pipeline.OMNI_MODEL or CONFIG.get("zimage_omni_model") or "")
+                            # Shows the EFFECTIVE model (the single-file transformer when
+                            # one is set), not BASE_REPO or a stale preference: the field
+                            # is a no-op, so the only honest value is what the next edit
+                            # really runs (23/12/2026).
+                            _omni_cur = cz_pipeline.effective_model_label()
                             _omni_choices = list(ZIMAGE_BASE_REPOS) \
                                 + cz_pipeline.list_edit_models()
                             if _omni_cur and _omni_cur not in _omni_choices:
@@ -5226,12 +5236,11 @@ def build_ui():
                             omni_model_tb = gr.Dropdown(
                                 choices=_omni_choices, value=_omni_cur or None,
                                 allow_custom_value=True,
-                                label="Edit model (the base model itself on FLUX.3; field kept for the family)",
-                                info="Local edit checkpoints (*edit*, *aio*, *rapid*) from the checkpoints "
-                                     "folders + HF repos. Type any other repo/path. Applied on the next "
-                                     "edit (no restart, except to reveal the tab the first time).")
+                                label="Edit model (unused on Ideogram 4; field kept for the family)",
+                                info="Ideogram 4 has no edit model: a value chosen here is ignored and "
+                                     "said. Editing goes through the Edit in crispz-flux3 tab.")
                             with gr.Row():
-                                omni_check_btn = gr.Button("Check Omni availability", size="sm")
+                                omni_check_btn = gr.Button("Check edit model availability", size="sm")
                                 omni_refresh_btn = gr.Button("Refresh list", size="sm")
                             omni_status = gr.Markdown("")
 

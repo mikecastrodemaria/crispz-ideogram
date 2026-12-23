@@ -2862,9 +2862,22 @@ def set_omni_model(repo):
 """
     global OMNI_MODEL
     OMNI_MODEL = BASE_REPO
-    if (repo or "").strip() and (repo or "").strip() != BASE_REPO:
-        _log(f"Omni model ignored ({repo}): FLUX.3 edits with the base model "
-             f"({BASE_REPO}). Change the checkpoint to change the editor.")
+    want = (repo or "").strip()
+    if want and want != BASE_REPO and os.path.basename(want) != effective_model_label():
+        _log(f"Edit model ignored ({repo}): Ideogram 4 has no edit pipeline (the Edit in "
+             f"crispz-flux3 tab hands the image over); the current checkpoint stays "
+             f"{effective_model_label()}.")
+
+
+def effective_model_label():
+    """The model the NEXT run uses, text to image AND edit alike: the single-file
+    transformer when one is set (its file name; the base repo still lends its VAE and
+    text encoder), otherwise the base repo. The edit-readiness message and the Edit model
+    field quote it: until 23/12/2026 both quoted BASE_REPO whatever checkpoint was
+    selected (found on crispz-moss by Mike, the same code in every studio of the family
+    whose editor is the base model)."""
+    t = ZIMAGE_TRANSFORMER
+    return os.path.basename(str(t)) if t else str(BASE_REPO)
 
 
 def list_edit_models():
@@ -2878,10 +2891,11 @@ def check_omni_available():
     """On klein, multi-reference editing is NATIVE to the base pipeline: it is available as
     soon as the model is loadable, with no second download and no repo to check on the Hub.
     So a ready message is always returned (cz_ui's contract wants a markdown string)."""
-    return (f"**Edit ready (native):** `{BASE_REPO}` handles multi-reference editing in "
-            f"the SAME pipeline as txt2img (up to 4 refs) - no second model, no extra "
-            f"VRAM. Note: klein is distilled, so **negative prompts and CFG have no "
-            f"effect** (see FORK.md).")
+    return ("**No local edit on Ideogram 4:** the pipeline takes no reference image and has "
+            "no edit mode (`supports.edit` is false in the protocol), so there is no edit "
+            "model to check. Use the Edit in crispz-flux3 tab (the image is handed over to "
+            "crispz-flux3); img2img, inpaint, outpaint and reframe are emulated here with "
+            f"the current checkpoint, `{effective_model_label()}`.")
 
 
 @_gpu_exclusive

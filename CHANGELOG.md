@@ -7,6 +7,15 @@ The app version lives in `cz_core.py` (`APP_VERSION`) and is shown in the browse
 
 ## Unreleased
 
+- **Edit model: an honest message** (2026-12-23, found on crispz-moss by Mike, same code
+  here): `check_omni_available` still answered "Edit ready (native): <base repo> handles
+  multi-reference editing ... klein is distilled", a text inherited from crispz-klein and
+  false on Ideogram 4 (no edit pipeline, `supports.edit` false; the accordion and buttons
+  are hidden, the CLI could still read it). It now says there is no local edit, points at
+  the Edit in crispz-flux3 tab and names the current checkpoint
+  (`cz_pipeline.effective_model_label`); the edit model dropdown answers "Ignored" instead
+  of "Edit model set ... (applied on the next edit, saved)"; its hidden FLUX.3 wording is
+  gone. Test `tests/test_edit_model_message.py`.
 - **Extra folder lists on Linux** (2026-11-07, whole family): `loras_extra_dirs` and the
   other 'a;b' folder lists were split on os.pathsep blindly, so on Linux (the CI) a
   Windows path in a shared preferences.json broke on its drive colon ('X:/a;Y:/b' into

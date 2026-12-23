@@ -7,6 +7,15 @@ The app version lives in `cz_core.py` (`APP_VERSION`) and is shown in the browse
 
 ## Unreleased
 
+- **Input Image: the mode follows the open tab** (2026-12-23, Mike's decision, ported
+  from crispz-moss): the "Input mode" radio (Upscale / img2img, Edit (references)) only routed
+  Generate and duplicated the tabs under it (the Edit (references) tab has its own button that
+  forces the edit mode); on the Upscale tab with the mode left on Edit (references), Generate
+  edited the references instead of the image in front of you. The radio is hidden; the
+  Edit (references) tab open = an edit run for Generate, any other tab = Upscale / img2img,
+  through the tabs' select event (`_ui_input_tab_mode`). The hidden component stays for
+  the queue and the XYZ grids. The tab "Upscale or img2img" is renamed "Upscale /
+  img2img", the name of the mode. Test `tests/test_input_tab_mode.py`.
 - **Edit model: an honest message** (2026-12-23, found on crispz-moss by Mike, same code
   here): `check_omni_available` still answered "Edit ready (native): <base repo> handles
   multi-reference editing ... klein is distilled", a text inherited from crispz-klein and
